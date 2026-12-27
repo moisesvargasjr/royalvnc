@@ -13,6 +13,19 @@ extension NWConnection: NetworkConnection {
         let tcpOptions = NWProtocolTCP.Options()
         tcpOptions.connectionTimeout = settings.connectionTimeout
 
+        // Key and pointer events are a few bytes each. With Nagle's algorithm
+        // on, each one can wait for the previous one's ACK.
+        tcpOptions.noDelay = true
+
+        // Without these a dead peer or path goes unnoticed for minutes: an idle
+        // session only reads. Probes find it in about 15 s, and unacknowledged
+        // input gives up after the same time.
+        tcpOptions.enableKeepalive = true
+        tcpOptions.keepaliveIdle = 6
+        tcpOptions.keepaliveInterval = 3
+        tcpOptions.keepaliveCount = 3
+        tcpOptions.connectionDropTime = 15
+
         let connectionParameters = NWParameters(tls: nil,
                                                 tcp: tcpOptions)
 
